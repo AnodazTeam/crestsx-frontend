@@ -1,24 +1,8 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": "vite",
   "buildCommand": "npm run build",
-  "devCommand": "npm run dev",
-  "installCommand": "npm install",
-  "framework": "nextjs",
-  "regions": ["sin1"],
-  "outputDirectory": ".next",
-  "env": {
-    "NEXT_PUBLIC_API_URL": "https://api.exchange.crestsx.com",
-    "NEXT_PUBLIC_RPC_URL": "https://api.devnet.solana.com",
-    "NEXT_PUBLIC_CHAIN_ID": "devnet",
-    "NEXT_PUBLIC_WS_URL": "wss://api.exchange.crestsx.com/stream",
-    "NEXT_PUBLIC_APP_URL": "https://exchange.crestsx.com",
-    "NEXT_PUBLIC_APP_NAME": "CrestsX"
-  },
-  "build": {
-    "env": {
-      "NEXT_PUBLIC_API_URL": "https://api.exchange.crestsx.com",
-      "NEXT_PUBLIC_RPC_URL": "https://api.devnet.solana.com",
-      "NEXT_PUBLIC_CHAIN_ID": "devnet"
-    }
-  }
+  "installCommand": "npm ci",
+  "outputDirectory": "dist",
+  "regions": ["sin1"]
 }

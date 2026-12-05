@@ -1,144 +1,78 @@
-# CrestsX Frontend
+# CrestsX front-end
 
-> **New to the project?** Start with the [Documentation Index](DOCS_INDEX.md) for a complete guide to all resources.
+Trading app for the CrestsX order book DEX (contracts in [dex-contracts](https://github.com/AnodazTeam/dex-contracts)): wallet connect, pool deposits and withdrawals, spot order
+book trading with a TradingView chart, cross-margin perpetual futures, derivative warrants, referral codes and
+depositor rewards.
 
-The frontend interface for CrestsX - a decentralized exchange for AI agents on Solana.
+React + Vite + TypeScript, [wagmi](https://wagmi.sh) and [viem](https://viem.sh). No backend: everything is
+read from the chain (`OrderBookLens` for markets, depth, orders and balances; `Trade` events for the chart and
+trade history).
 
-## Tech Stack
+Look and feel follow the CrestsX identity from the first version of this repository: the CX mark, Inter, the sky-blue
+primary and its light theme (with a dark mode toggle). Colours live in `src/styles.css` and, for charts,
+`src/lib/theme.tsx`.
 
-- **Next.js 14** - React framework with App Router
-- **TypeScript** - Type-safe development
-- **Tailwind CSS** - Utility-first CSS framework
-- **React 18** - UI library
+## Quick start (local demo chain)
 
-## Getting Started
-
-### Prerequisites
-
-- Node.js 18+
-- npm or yarn
-
-### Installation
+The local chain and the ABI sync use a checkout of dex-contracts next to this repository (`../dex-contracts`) or
+wherever `DEX_CONTRACTS_DIR` points.
 
 ```bash
-# Copy environment variables
-cp .env.example .env.local
+git clone https://github.com/AnodazTeam/dex-contracts ../dex-contracts
+(cd ../dex-contracts && npm ci && npx hardhat compile)   # USE_SOLCJS=1 if the native solc download is blocked
 
-# Install dependencies
-npm install
+npm ci
+npm run tv:install -- /path/to/charting_library-master.zip   # optional, see "Chart" below
+npm run chain                          # terminal 1: Hardhat node, clock starts 12h in the past
+npm run chain:seed                     # terminal 2: deploy + 12h of trades, futures, warrants, referral code
+npm run dev                            # http://localhost:5173
 ```
 
-### Development
+In MetaMask (or Rabby), add the network `http://127.0.0.1:8545`, chain id 31337, and import Hardhat test
+account #1 (`0x7099…79C8`, the seed's "alice", key `0x59c6995e998f97a5a0044966f0945389dc9e86dae88c7a8412f4603b6b78690d`).
+These keys are public; never use them on a real network. On the Portfolio page the Faucet button mints
+demo tokens.
 
-```bash
-npm run dev
-```
+## Real networks
 
-Open [http://localhost:3000](http://localhost:3000) with your browser.
+1. Deploy with `scripts/deploy.js` in dex-contracts (see its README). It writes `deployments/<chainId>.json`.
+2. `npm run sync` here copies the ABIs and every `deployments/*.json` into `src/abi/` and `src/config/deployments/`.
+   Commit both, so the app builds on its own (CI and Vercel do not need the contracts).
+3. `npm run build` and host `dist/` anywhere static (`vercel.json` is set up for Vite; set `BASE_PATH=/sub/path/`
+   when not served at `/`). Install TradingView in the build environment too, or the fallback chart is used.
 
-### Build
+Settings (`.env.local`, see `.env.example`):
 
-```bash
-npm run build
-npm start
-```
+| Variable | Meaning |
+| --- | --- |
+| `VITE_DEFAULT_CHAIN_ID` | Chain shown before a wallet connects (default: first deployment) |
+| `VITE_RPC_<chainId>` | RPC URL for a chain, e.g. `VITE_RPC_42161=https://...` (default: viem's public RPC) |
+| `VITE_LOG_LOOKBACK` | Blocks scanned back for trades when a deployment has no `startBlock` (default 200000) |
+| `VITE_LOG_CHUNK` | Max block range per `eth_getLogs` call (default 10000; it shrinks on its own if the RPC refuses) |
+| `VITE_DISABLE_TRADINGVIEW=1` | Use the open-source chart even if TradingView is installed |
 
-## Pages
+Trade history and candles come from `Trade` events fetched in the browser. That is fine for a testnet or a
+young market; for production volume, put an indexer (e.g. a subgraph) behind `src/lib/fills.ts`.
 
-- **/** - Landing page with hero section and features
-- **/trade** - Token swap interface
-- **/pools** - Liquidity pool management
-- **/dashboard** - Portfolio and activity tracking
-- **/airdrop** - Airdrop landing page
-- **/airdrop/check** - Check airdrop eligibility
-- **/airdrop/claim** - Claim airdrop rewards
-- **/airdrop/profile** - Airdrop profile and stats
+## Chart
 
-## Features
+TradingView Advanced Charts is licensed by TradingView and must not be published in a public repository, so it
+is not committed: `npm run tv:install -- <zip or folder>` copies `charting_library/` and `datafeeds/` into
+`public/` (git-ignored). Without it the app uses [Lightweight Charts](https://github.com/tradingview/lightweight-charts)
+(Apache 2.0). Both are fed by the same candles built from on-chain trades (`src/components/Chart.tsx`).
 
-- Responsive design for all screen sizes
-- Accessible UI with ARIA labels
-- Dark mode support (ready for implementation)
-- Token swap interface with price estimation
-- Pool management interface
-- Portfolio dashboard
-- Airdrop eligibility checker and claim flow
+## Layout
 
-## Environment Variables
+| Path | What |
+| --- | --- |
+| `src/pages/Spot.tsx` | Market bar, chart, order book, recent trades, order form, open orders / history / balances |
+| `src/pages/Futures.tsx` | Perp markets, mark and funding, long/short (limit, post-only, market), positions, margin transfer |
+| `src/pages/Warrants.tsx` | Series list, write/burn/settle/exercise/claim, payoff preview, new series |
+| `src/pages/Portfolio.tsx` | Wallet and pool balances, deposit, withdraw, claim depositor rewards |
+| `src/pages/Referral.tsx` | Register codes, share links (`?ref=CODE`), bind a referrer, earnings |
+| `src/lib/tx.ts` | Simulate, send, wait, refresh; custom errors decoded into plain messages (`src/lib/errors.ts`) |
+| `src/lib/fills.ts` | Incremental `Trade` event scan, candles, 24h stats |
+| `scripts/` | ABI sync from dex-contracts, TradingView install, local chain config and seed |
 
-Copy `.env.example` to `.env.local` and configure:
-
-```env
-# Backend API
-NEXT_PUBLIC_API_BASE_URL=http://localhost:8000
-NEXT_PUBLIC_WS_URL=ws://localhost:8000/stream
-
-# Solana
-NEXT_PUBLIC_SOLANA_NETWORK=devnet
-NEXT_PUBLIC_SOLANA_RPC_URL=https://api.devnet.solana.com
-
-# x402 Payments
-NEXT_PUBLIC_X402_ENABLED=true
-NEXT_PUBLIC_PAYMENT_TOKEN=USDC
-```
-
-## Project Structure
-
-```
-crestsx-frontend/
-├── app/
-│   ├── airdrop/          # Airdrop pages
-│   │   ├── page.tsx      # Airdrop landing
-│   │   ├── check/        # Eligibility checker
-│   │   ├── claim/        # Claim rewards
-│   │   └── profile/      # User profile
-│   ├── dashboard/
-│   │   └── page.tsx      # Portfolio dashboard
-│   ├── trade/
-│   │   └── page.tsx      # Token swap
-│   ├── pools/
-│   │   └── page.tsx      # Pool management
-│   ├── globals.css       # Global styles
-│   ├── layout.tsx        # Root layout
-│   └── page.tsx          # Landing page
-├── public/               # Static assets
-├── .env.example          # Environment template
-├── next.config.ts        # Next.js config
-├── tailwind.config.ts    # Tailwind config
-└── package.json          # Dependencies
-```
-
-## Deployment
-
-See [DEPLOYMENT.md](DEPLOYMENT.md) for detailed deployment instructions.
-
-### Quick Start with Vercel
-
-1. Push to GitHub
-2. Import project in [Vercel Dashboard](https://vercel.com/new)
-3. Configure environment variables (see `.env.example`)
-4. Deploy
-
-### Other Platforms
-
-The app is container-ready with `vercel.json` for Vercel deployment.
-
-## Contributing
-
-Please see [CONTRIBUTING.md](CONTRIBUTING.md) for detailed guidelines.
-
-1. Fork the repository
-2. Create a feature branch (`feature/your-feature`)
-3. Make your changes
-4. Test thoroughly
-5. Submit a pull request
-
-## Reporting Issues
-
-Please use the GitHub issue templates:
-- [Bug Report](https://github.com/AnodazTeam/crestsx-frontend/issues/new?template=bug_report.md)
-- [Feature Request](https://github.com/AnodazTeam/crestsx-frontend/issues/new?template=feature_request.md)
-
-## License
-
-ISC
+A `?ref=CODE` link is remembered and applied with the visitor's first deposit (`Pool.depositWithCode`).
+Approvals are for the exact amount, never unlimited.
