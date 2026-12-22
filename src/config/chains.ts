@@ -15,6 +15,8 @@ export type Deployment = {
   perpOracle?: `0x${string}`;
   warrantOracle?: `0x${string}`;
   perpEngine?: `0x${string}`;
+  /** Community liquidation vault for the PerpEngine (scripts/deploy.js with DEPLOY_PERPS=1). */
+  perpVault?: `0x${string}`;
   warrantFactory?: `0x${string}`;
   /** Block the factory was deployed in; event scans start here. */
   startBlock?: number;
