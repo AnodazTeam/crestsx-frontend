@@ -5,6 +5,7 @@ export { referralAbi } from "./referral";
 export { orderBookLensAbi } from "./orderBookLens";
 export { perpEngineAbi } from "./perpEngine";
 export { perpMarketAbi } from "./perpMarket";
+export { perpVaultAbi } from "./perpVault";
 export { warrantFactoryAbi } from "./warrantFactory";
 export { spotTwapOracleAbi } from "./spotTwapOracle";
 export { mockErc20Abi } from "./mockErc20";

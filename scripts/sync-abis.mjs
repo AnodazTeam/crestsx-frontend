@@ -17,6 +17,7 @@ const contracts = {
   orderBookLens: "periphery/OrderBookLens.sol/OrderBookLens.json",
   perpEngine: "perps/PerpEngine.sol/PerpEngine.json",
   perpMarket: "perps/PerpMarket.sol/PerpMarket.json",
+  perpVault: "perps/PerpVault.sol/PerpVault.json",
   warrantFactory: "warrants/WarrantFactory.sol/WarrantFactory.json",
   spotTwapOracle: "oracle/SpotTwapOracle.sol/SpotTwapOracle.json",
   mockErc20: "test/MockERC20.sol/MockERC20.json",
