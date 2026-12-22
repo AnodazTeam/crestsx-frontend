@@ -9,7 +9,7 @@ import { OrderBook } from "../components/OrderBook";
 import { RecentTrades } from "../components/RecentTrades";
 import { usePoolBalances } from "../hooks/useBalances";
 import { useMarkets, type Token } from "../hooks/useMarkets";
-import { usePerpAccount, usePerpBook, usePerpMarkets, type PerpMarketInfo } from "../hooks/usePerps";
+import { usePerpAccount, usePerpBook, usePerpMarkets, usePerpOrdersOf, type PerpMarketInfo } from "../hooks/usePerps";
 import { live, useDex } from "../lib/dex";
 import { lastPrice, useFills } from "../lib/fills";
 import { abs, fmtAmount, fmtDate, fmtNum, fmtPrice, parsePrice, priceDigits, safeParse, toNum } from "../lib/format";
@@ -63,8 +63,10 @@ function FuturesMarket({ m, markets }: { m: PerpMarketInfo; markets: PerpMarketI
   const acct = usePerpAccount();
   const [picked, setPicked] = useState<bigint>();
   const [marginModal, setMarginModal] = useState(false);
+  const mine = usePerpOrdersOf(m.market);
   const me = account?.toLowerCase();
-  const myOrders = [...(book.data?.bids ?? []), ...(book.data?.asks ?? [])].filter((o) => o.owner.toLowerCase() === me);
+  // Old lenses have no perp views: then only orders near the top of the book (from the walk) are known.
+  const myOrders = mine.supported ? mine.orders : (book.data?.walked ?? []).filter((o) => o.owner.toLowerCase() === me);
   const d = priceDigits(toNum(mark ?? last ?? 0n, 18));
   const sym = `${m.symbol}-PERP`;
 
@@ -161,7 +163,7 @@ function FuturesMarket({ m, markets }: { m: PerpMarketInfo; markets: PerpMarketI
                 <td><button className="link" onClick={() => send(`Cancel order #${o.id}`, { address: m.market, abi: perpMarketAbi, functionName: "cancelOrder", args: [o.id] })}>Cancel</button></td>
               </tr>
             ))}
-            {!myOrders.length && <tr><td colSpan={6} className="empty">No open orders in the top of the book</td></tr>}
+            {!myOrders.length && <tr><td colSpan={6} className="empty">{!account ? "Connect a wallet" : mine.supported ? "No open orders" : "No open orders in the top of the book"}</td></tr>}
           </tbody>
         </table>
       </div>
